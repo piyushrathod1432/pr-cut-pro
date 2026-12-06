@@ -1,0 +1,8 @@
+{
+  "name": "Remix VibeCut Pro",
+  "description": "Ultra-fast client-side CapCut-inspired PWA video editor with real-time Canvas filters, effects, transitions, overlays, and watermark-free export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

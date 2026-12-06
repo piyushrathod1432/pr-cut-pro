@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgShade" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141418"/>
+      <stop offset="45%" stop-color="#0A0A0A"/>
+      <stop offset="100%" stop-color="#050507"/>
+    </linearGradient>
+    <linearGradient id="glossTop" x1="256" y1="8" x2="256" y2="235" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="borderNeon" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.55"/>
+    </linearGradient>
+    <radialGradient id="ambientGlow" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#7C3AED" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0A0A0A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="prNeon" x1="96" y1="150" x2="416" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="48%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="playCyan" x1="164" y1="176" x2="228" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="55%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="cyanGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Glossy deep-black rounded-square base -->
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#bgShade)"/>
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#ambientGlow)"/>
+
+  <!-- Top glass dome specular reflection -->
+  <path d="M124 14 H388 C448 14 498 64 498 124 V196 C375 242 137 242 14 196 V124 C14 64 64 14 124 14 Z" fill="url(#glossTop)"/>
+
+  <!-- Crisp outer glass border -->
+  <rect x="10" y="10" width="492" height="492" rx="114" stroke="url(#borderNeon)" stroke-width="4"/>
+
+  <!-- Glowing Cyan-to-Purple PR Monogram (P seamlessly bridged into R) -->
+  <g filter="url(#neonGlow)" stroke="url(#prNeon)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <!-- P vertical stem + rounded P loop + seamless bridge across waist into R stem -->
+    <path d="M114 364 V154 H212 C252 154 274 176 274 210 C274 244 252 266 212 266 H114"/>
+    <!-- Seamless waist connector + R stem, loop, and diagonal leg -->
+    <path d="M212 266 H282"/>
+    <path d="M282 364 V154 H348 C384 154 404 176 404 210 C404 244 384 266 348 266 H282"/>
+    <path d="M334 266 L402 364"/>
+  </g>
+
+  <!-- Glowing Cyan Play Triangle inside the loop of the P -->
+  <path
+    d="M170 182 C170 177.5 174.8 174.8 178.7 177.1 L226 205 C229.8 207.2 229.8 212.8 226 215 L178.7 242.9 C174.8 245.2 170 242.5 170 238 Z"
+    fill="url(#playCyan)"
+    filter="url(#cyanGlow)"
+  />
+</svg>
