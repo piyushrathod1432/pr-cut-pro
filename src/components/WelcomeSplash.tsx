@@ -6,17 +6,17 @@ interface WelcomeSplashProps {
   onComplete: () => void;
 }
 
-const DEFAULT_SEVALAL_PORTRAIT = '/src/assets/images/sant_sevalal_portrait_1796484909065.jpg';
+const DEFAULT_SEVALAL_PORTRAIT = '/sevalal.png';
 
 export function speakJaiSevalal(fromUserGesture = false): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (!fromUserGesture || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     const ua = (
       navigator as Navigator & {
         userActivation?: { isActive?: boolean; hasBeenActive?: boolean };
       }
     ).userActivation;
-    if (!fromUserGesture && ua && !ua.isActive && !ua.hasBeenActive) {
+    if (ua && !ua.isActive && !ua.hasBeenActive) {
       return;
     }
 
@@ -68,19 +68,6 @@ export const WelcomeSplash: React.FC<WelcomeSplashProps> = ({ onComplete }) => {
     return () => {
       mounted = false;
     };
-  }, []);
-
-  // Attempt voice greeting on launch
-  useEffect(() => {
-    speakJaiSevalal();
-    // Some browsers populate voices asynchronously
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      const handleVoices = () => speakJaiSevalal();
-      window.speechSynthesis.addEventListener?.('voiceschanged', handleVoices, { once: true });
-      return () => {
-        window.speechSynthesis.removeEventListener?.('voiceschanged', handleVoices);
-      };
-    }
   }, []);
 
   // 3-second auto-enter timer (paused if user opens photo picker)

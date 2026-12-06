@@ -414,10 +414,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       if (
         isSpeakingTtsRef.current &&
         typeof window !== 'undefined' &&
-        'speechSynthesis' in window &&
-        (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+        'speechSynthesis' in window
       ) {
-        window.speechSynthesis.cancel();
+        try {
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+        } catch {
+          // Ignore synthesis cleanup errors
+        }
       }
     };
   }, []);
@@ -427,59 +432,65 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       setTtsNotice('Text-to-Speech is not supported in this browser.');
       return;
     }
-    if (isSpeakingTts) {
+    try {
+      if (isSpeakingTts) {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        isSpeakingTtsRef.current = false;
+        setIsSpeakingTts(false);
+        return;
+      }
+      const cleanText = rawText.trim();
+      if (!cleanText) {
+        setTtsNotice('Enter text content above to speak.');
+        return;
+      }
+
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
       }
-      isSpeakingTtsRef.current = false;
-      setIsSpeakingTts(false);
-      return;
-    }
-    const cleanText = rawText.trim();
-    if (!cleanText) {
-      setTtsNotice('Enter text content above to speak.');
-      return;
-    }
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      const isHindi = ttsVoice.startsWith('hi');
+      const isFemale = ttsVoice.endsWith('F');
+      utterance.lang = isHindi ? 'hi-IN' : 'en-US';
+      utterance.rate = ttsSpeed;
+      utterance.pitch = isFemale ? 1.12 : 0.86;
 
-    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-      window.speechSynthesis.cancel();
-    }
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    const isHindi = ttsVoice.startsWith('hi');
-    const isFemale = ttsVoice.endsWith('F');
-    utterance.lang = isHindi ? 'hi-IN' : 'en-US';
-    utterance.rate = ttsSpeed;
-    utterance.pitch = isFemale ? 1.12 : 0.86;
+      const voices = window.speechSynthesis.getVoices();
+      const langPrefix = isHindi ? 'hi' : 'en';
+      const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+      const femaleRe = /(female|woman|heera|kalpana|swara|lekha|veena|samantha|zira|victoria|karen|aria|jenny)/i;
+      const maleRe = /(male|man|ravi|prabhat|madhur|david|mark|alex|daniel|guy|hemant)/i;
+      const matchedVoice =
+        langVoices.find((v) => (isFemale ? femaleRe.test(v.name) : maleRe.test(v.name))) ||
+        langVoices[0] ||
+        null;
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+      }
 
-    const voices = window.speechSynthesis.getVoices();
-    const langPrefix = isHindi ? 'hi' : 'en';
-    const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
-    const femaleRe = /(female|woman|heera|kalpana|swara|lekha|veena|samantha|zira|victoria|karen|aria|jenny)/i;
-    const maleRe = /(male|man|ravi|prabhat|madhur|david|mark|alex|daniel|guy|hemant)/i;
-    const matchedVoice =
-      langVoices.find((v) => (isFemale ? femaleRe.test(v.name) : maleRe.test(v.name))) ||
-      langVoices[0] ||
-      null;
-    if (matchedVoice) {
-      utterance.voice = matchedVoice;
-    }
+      utterance.onstart = () => {
+        isSpeakingTtsRef.current = true;
+        setIsSpeakingTts(true);
+        setTtsNotice(null);
+      };
+      utterance.onend = () => {
+        isSpeakingTtsRef.current = false;
+        setIsSpeakingTts(false);
+      };
+      utterance.onerror = () => {
+        isSpeakingTtsRef.current = false;
+        setIsSpeakingTts(false);
+        setTtsNotice('Could not synthesize voice output.');
+      };
 
-    utterance.onstart = () => {
-      isSpeakingTtsRef.current = true;
-      setIsSpeakingTts(true);
-      setTtsNotice(null);
-    };
-    utterance.onend = () => {
-      isSpeakingTtsRef.current = false;
-      setIsSpeakingTts(false);
-    };
-    utterance.onerror = () => {
+      window.speechSynthesis.speak(utterance);
+    } catch {
       isSpeakingTtsRef.current = false;
       setIsSpeakingTts(false);
       setTtsNotice('Could not synthesize voice output.');
-    };
-
-    window.speechSynthesis.speak(utterance);
+    }
   };
 
   const sortedVideos = [...project.videoClips].sort((a, b) => a.startTime - b.startTime);

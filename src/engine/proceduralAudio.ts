@@ -85,7 +85,7 @@ export class StudioAudioEngine {
     const ua = (navigator as Navigator & {
       userActivation?: { isActive?: boolean; hasBeenActive?: boolean };
     }).userActivation;
-    if (!ua) return true;
+    if (!ua) return false;
     return Boolean(ua.isActive || ua.hasBeenActive);
   }
 
@@ -102,12 +102,22 @@ export class StudioAudioEngine {
 
   public ensureContext(fromUserGesture = false): AudioContext | null {
     if (!this.ctx) {
-      if (!fromUserGesture && !this.hasUserActivation()) {
+      if (!fromUserGesture) {
+        return null;
+      }
+      const ua =
+        typeof navigator !== 'undefined'
+          ? (navigator as Navigator & {
+              userActivation?: { isActive?: boolean; hasBeenActive?: boolean };
+            }).userActivation
+          : undefined;
+      if (ua && !ua.isActive && !ua.hasBeenActive) {
         return null;
       }
       const AudioCtx =
         window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 1;
@@ -656,10 +666,11 @@ export class StudioAudioEngine {
   public schedulePlayback(
     playheadTime: number,
     audioClips: AudioClip[],
-    videoClips: VideoClip[]
+    videoClips: VideoClip[],
+    fromUserGesture = false
   ): void {
     this.stopAllProcedural();
-    const ctx = this.ensureContext(true);
+    const ctx = this.ensureContext(fromUserGesture);
     if (!ctx || !this.masterGain) return;
 
     const now = ctx.currentTime;

@@ -166,8 +166,15 @@ export default function App() {
     void listDrafts().then(setDrafts);
   }, []);
 
-  // Debounced 2-second auto-save to IndexedDB
+  // Debounced 2-second auto-save to IndexedDB (skip empty initial project)
   useEffect(() => {
+    const hasContent =
+      project.videoClips.length > 0 ||
+      (project.pipClips?.length || 0) > 0 ||
+      project.overlays.length > 0 ||
+      project.audioClips.length > 0;
+    if (!hasContent) return;
+
     const timer = window.setTimeout(() => {
       const record: DraftRecord = {
         id: activeDraftId,
@@ -280,6 +287,13 @@ export default function App() {
   const syncMediaElementsAtTime = useCallback((t: number, playing: boolean) => {
     const proj = projectRef.current;
     const engine = audioEngineRef.current;
+    const ua =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & {
+            userActivation?: { isActive?: boolean; hasBeenActive?: boolean };
+          }).userActivation
+        : undefined;
+    const hasMediaActivation = !ua || Boolean(ua.isActive || ua.hasBeenActive);
 
     for (const [url, vid] of registryRef.current.videos.entries()) {
       const activeClip = proj.videoClips.find(
@@ -327,8 +341,8 @@ export default function App() {
         );
         if (activeClip.reversed) {
           if (!vid.paused) vid.pause();
-          if (playing || engine?.hasContext()) {
-            getAudioEngine().attachMediaElement(vid, 0);
+          if (playing && engine?.hasContext()) {
+            engine.attachMediaElement(vid, 0);
           } else {
             vid.volume = 0;
           }
@@ -337,15 +351,15 @@ export default function App() {
           }
         } else {
           vid.playbackRate = Math.max(0.25, Math.min(4, activeClip.speed));
-          if (playing || engine?.hasContext()) {
-            getAudioEngine().attachMediaElement(vid, activeClip.volume);
+          if (engine?.hasContext()) {
+            engine.attachMediaElement(vid, activeClip.volume);
           } else {
             vid.volume = Math.min(1, Math.max(0, activeClip.volume));
           }
           if (Math.abs(vid.currentTime - targetMediaTime) > (playing ? 0.25 : 0.04)) {
             vid.currentTime = targetMediaTime;
           }
-          if (playing && vid.paused) {
+          if (playing && vid.paused && vid.readyState >= 2 && hasMediaActivation) {
             void vid.play().catch(() => {});
           } else if (!playing && !vid.paused) {
             vid.pause();
@@ -358,15 +372,15 @@ export default function App() {
           Math.max(0.05, (vid.duration || activePip.mediaDuration) - 0.05)
         );
         vid.playbackRate = 1;
-        if (playing || engine?.hasContext()) {
-          getAudioEngine().attachMediaElement(vid, 0);
+        if (engine?.hasContext()) {
+          engine.attachMediaElement(vid, 0);
         } else {
           vid.volume = 0;
         }
         if (Math.abs(vid.currentTime - targetMediaTime) > (playing ? 0.25 : 0.04)) {
           vid.currentTime = targetMediaTime;
         }
-        if (playing && vid.paused) {
+        if (playing && vid.paused && vid.readyState >= 2 && hasMediaActivation) {
           void vid.play().catch(() => {});
         } else if (!playing && !vid.paused) {
           vid.pause();
@@ -390,15 +404,15 @@ export default function App() {
           Math.max(0.05, (aud.duration || activeAudio.mediaDuration) - 0.05)
         );
         aud.playbackRate = activeAudio.speed;
-        if (playing || engine?.hasContext()) {
-          getAudioEngine().attachMediaElement(aud, activeAudio.volume, Boolean(activeAudio.reduceNoise));
+        if (engine?.hasContext()) {
+          engine.attachMediaElement(aud, activeAudio.volume, Boolean(activeAudio.reduceNoise));
         } else {
           aud.volume = Math.min(1, Math.max(0, activeAudio.volume));
         }
         if (Math.abs(aud.currentTime - targetTime) > (playing ? 0.25 : 0.04)) {
           aud.currentTime = targetTime;
         }
-        if (playing && aud.paused) {
+        if (playing && aud.paused && aud.readyState >= 2 && hasMediaActivation) {
           void aud.play().catch(() => {});
         } else if (!playing && !aud.paused) {
           aud.pause();
@@ -431,7 +445,12 @@ export default function App() {
     }
 
     const engine = getAudioEngine();
-    engine.schedulePlayback(playheadRef.current, projectRef.current.audioClips, projectRef.current.videoClips);
+    engine.schedulePlayback(
+      playheadRef.current,
+      projectRef.current.audioClips,
+      projectRef.current.videoClips,
+      false
+    );
 
     let active = true;
     let rafId = 0;
@@ -464,7 +483,7 @@ export default function App() {
 
       if (nextT >= totalDuration) {
         nextT = 0;
-        engine.schedulePlayback(0, projectRef.current.audioClips, projectRef.current.videoClips);
+        engine.schedulePlayback(0, projectRef.current.audioClips, projectRef.current.videoClips, false);
       }
 
       playheadRef.current = nextT;
@@ -1553,6 +1572,7 @@ export default function App() {
 
   const handleFillTemplateMedia = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
+    getAudioEngine().ensureContext(true);
     const validFiles = Array.from(fileList).filter(
       (f) => f.type.startsWith('video/') || f.type.startsWith('image/')
     );
@@ -1634,11 +1654,11 @@ export default function App() {
     setPendingTemplateFill(null);
     playheadRef.current = 0;
     setPlayheadTime(0);
-    getAudioEngine().ensureContext(true);
     setIsPlaying(true);
   };
 
   const handleApplyTemplate = (tpl: ReelsTemplate) => {
+    getAudioEngine().ensureContext(true);
     setIsPlaying(false);
     const built = tpl.buildProject();
     commitProject(() => built, true);
@@ -1806,7 +1826,7 @@ export default function App() {
     };
 
     recorder.start(120);
-    engine.schedulePlayback(0, projectRef.current.audioClips, projectRef.current.videoClips);
+    engine.schedulePlayback(0, projectRef.current.audioClips, projectRef.current.videoClips, true);
 
     const exportStartMs = performance.now();
     const durationSec = Math.max(0.5, totalDuration);

@@ -23,7 +23,13 @@ function openDb(): Promise<IDBDatabase> {
         db.createObjectStore(ASSETS_STORE, { keyPath: 'id' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+      };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error || new Error('Failed to open drafts DB'));
   });
 }
@@ -69,6 +75,8 @@ export async function listDrafts(): Promise<DraftRecord[]> {
       };
       req.onerror = () => reject(req.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     return [];
@@ -91,6 +99,8 @@ export async function saveDraft(draft: DraftRecord): Promise<void> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     // Graceful no-op in restricted storage environments
@@ -117,6 +127,8 @@ export async function renameDraft(id: string, name: string): Promise<void> {
       };
       getReq.onerror = () => reject(getReq.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     // Ignore storage errors
@@ -133,6 +145,8 @@ export async function deleteDraft(id: string): Promise<void> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     // Ignore storage errors
@@ -152,6 +166,8 @@ export async function getSplashPhoto(): Promise<string | null> {
       };
       req.onerror = () => reject(req.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     return null;
@@ -168,6 +184,8 @@ export async function saveSplashPhoto(dataUrl: string): Promise<void> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     // Ignore storage errors
@@ -184,6 +202,8 @@ export async function clearSplashPhoto(): Promise<void> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
       tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+      tx.onerror = () => db.close();
     });
   } catch {
     // Ignore storage errors
